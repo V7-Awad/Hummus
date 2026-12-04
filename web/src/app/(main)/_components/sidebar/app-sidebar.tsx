@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/sidebar";
 import { APP_CONFIG } from "@/config/app-config";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { direction } from "@/i18n";
 import { sidebarItems } from "@/navigation/sidebar/sidebar-items";
 import { usePreferencesStore } from "@/stores/preferences/preferences-provider";
 
@@ -36,7 +37,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const collapsible = isSynced ? sidebarCollapsible : props.collapsible;
 
   return (
-    <Sidebar {...props} variant={variant} collapsible={collapsible}>
+    <Sidebar
+      {...props}
+      variant={variant}
+      collapsible={collapsible}
+      dir={direction}
+      side={direction === "rtl" ? "right" : "left"}
+    >
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -45,7 +52,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <picture className="contents">
                   <source srcSet="/logo.webp" type="image/webp" />
-                  <img src="/logo.png" alt="ARTEX" width={40} height={40} className="shrink-0" />
+                  <img src="/logo.png" alt="Humus" width={32} height={32} className="shrink-0" />
                 </picture>
                 <span className="font-semibold text-base">{APP_CONFIG.name}</span>
               </Link>

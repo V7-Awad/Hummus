@@ -69,7 +69,7 @@ export default function LoginPage() {
     setLoading(true);
     setError("");
     try {
-      const { token } = await api.login("ARTEX", password);
+      const { token } = await api.login("humus", password);
       auth.setToken(token);
       window.location.replace("/function/tasks");
     } catch {
@@ -92,34 +92,32 @@ export default function LoginPage() {
   const [agreeBefore, agreeAfter = ""] = t("I have read and agree to {terms}").split("{terms}");
 
   return (
-    <div className="flex h-dvh">
-      {/* Left panel */}
-      <div className="hidden flex-col items-center justify-center bg-primary p-12 text-center lg:flex lg:w-1/3">
-        <div className="relative flex items-center justify-center">
-          <div className="absolute size-80 rounded-full border border-primary-foreground/10" />
-          <div className="absolute size-60 rounded-full border border-primary-foreground/15" />
-          <div className="absolute size-40 rounded-full border border-primary-foreground/20" />
+    <div className="relative flex min-h-dvh">
+      {/* Brand stays outside the centered login layout. */}
+      <div className="absolute top-0 left-0 hidden p-10 lg:block">
+        <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <picture className="contents">
             <source srcSet="/logo.webp" type="image/webp" />
-            <img src="/logo.png" alt="ARTEX" width={160} height={160} className="relative brightness-0 invert" />
+            <img src="/logo.png" alt="Humus" width={48} height={48} />
           </picture>
+          <span className="font-semibold text-3xl text-white tracking-tight">Humus</span>
         </div>
       </div>
 
-      {/* Right panel */}
-      <div className="flex w-full items-center justify-center bg-background p-8 lg:w-2/3">
-        <div className="w-full max-w-md space-y-10 py-24 lg:py-32">
+      {/* Center the login card across the full viewport. */}
+      <div className="flex w-full items-center justify-center p-6 sm:p-10">
+        <div className="w-full max-w-md space-y-8 rounded-2xl border border-primary/25 bg-card/90 p-8 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-10">
           <div className="space-y-4 text-center">
             <h2 className="text-2xl font-medium tracking-tight">{t("Sign in")}</h2>
             <p className="mx-auto max-w-xl text-muted-foreground">
-              {t("Welcome back — enter your password to continue using ARTEX")}
+              {t("Welcome back — enter your password to continue using Humus")}
             </p>
           </div>
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="username">{t("Username")}</Label>
-              <Input id="username" value="ARTEX" readOnly className="bg-muted text-muted-foreground" />
+              <Input id="username" value="humus" readOnly className="bg-muted text-muted-foreground" />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="password">{t("Password")}</Label>
@@ -167,7 +165,7 @@ export default function LoginPage() {
               <ShieldCheck className="size-5" />
             </div>
             <div className="space-y-0.5">
-              <DialogTitle className="text-base">{t("ARTEX Terms of Use and Disclaimer")}</DialogTitle>
+              <DialogTitle className="text-base">{t("Humus Terms of Use and Disclaimer")}</DialogTitle>
               <p className="text-xs text-muted-foreground">
                 {t("Version v1.1 · Effective 2026-10-11 · Please read all the following terms in full before signing in")}
               </p>
@@ -181,7 +179,7 @@ export default function LoginPage() {
           >
             <p className="rounded-lg border bg-muted/40 p-3 text-foreground/80">
               {t(
-                'This Terms of Use and Disclaimer (the "Statement") is the agreement between you and the ARTEX project authors and contributors regarding your use of this software. Please read it carefully and fully understand each provision before use, especially the disclaimer, liability-limitation, and prohibition clauses highlighted in bold or color blocks.',
+                'This Terms of Use and Disclaimer (the "Statement") is the agreement between you and the HUMUS project authors and contributors regarding your use of this software. Please read it carefully and fully understand each provision before use, especially the disclaimer, liability-limitation, and prohibition clauses highlighted in bold or color blocks.',
               )}
               <span className="font-medium text-foreground">
                 {" "}
@@ -200,7 +198,7 @@ export default function LoginPage() {
               </h4>
               <p className="pl-7">
                 {t(
-                  "This software (ARTEX) is an open-source program released under the GNU Affero General Public License v3.0 (AGPL-3.0). You may freely use, copy, modify, and distribute it under that license; however, any derivative work (including online services provided to third parties over a network) must likewise be open-sourced under the AGPL-3.0 license with the complete corresponding source code made public to its users. The full AGPL-3.0 terms are governed by the accompanying LICENSE file.",
+                  "This software (Humus) is an open-source program released under the GNU Affero General Public License v3.0 (AGPL-3.0). You may freely use, copy, modify, and distribute it under that license; however, any derivative work (including online services provided to third parties over a network) must likewise be open-sourced under the AGPL-3.0 license with the complete corresponding source code made public to its users. The full AGPL-3.0 terms are governed by the accompanying LICENSE file.",
                 )}
               </p>
             </section>

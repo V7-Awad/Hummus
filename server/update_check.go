@@ -12,18 +12,30 @@ import (
 	"time"
 )
 
-// The update check is opt-in: only ARTEX_UPDATE_CHECK=1 (or true/on/yes) lets
-// the backend ask the public GitHub releases API for the latest ARTEX tag.
-// Unset, it makes no request at all and the UI shows no banner.
-const updateCheckURL = "https://api.github.com/repos/BaaRai/ARTEX/releases/latest"
+// Update checks require both explicit opt-in and a configured GitHub repository.
+// No upstream repository is assumed for a private or renamed deployment.
 const updateCheckInterval = 24 * time.Hour
 
 func updateCheckEnabled() bool {
-	switch strings.ToLower(strings.TrimSpace(os.Getenv("ARTEX_UPDATE_CHECK"))) {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("HUMUS_UPDATE_CHECK"))) {
 	case "1", "true", "on", "yes":
-		return true
+		return updateRepository() != ""
 	}
 	return false
+}
+
+func updateRepository() string {
+	repo := strings.TrimSpace(os.Getenv("HUMUS_UPDATE_REPOSITORY"))
+	parts := strings.Split(repo, "/")
+	if len(parts) != 2 || parts[0] == "" || parts[1] == "" || parts[0] == "." || parts[0] == ".." || parts[1] == "." || parts[1] == ".." {
+		return ""
+	}
+	for _, r := range repo {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-' || r == '_' || r == '.' || r == '/') {
+			return ""
+		}
+	}
+	return repo
 }
 
 // updateCheck caches the last check (time + latest tag) in memory. A failed
@@ -62,11 +74,15 @@ func (u *updateCheck) newerVersion(ctx context.Context, now time.Time, current s
 // fetchLatestRelease sends only a generic User-Agent: no cookies, no host or
 // user identifiers.
 func fetchLatestRelease(ctx context.Context) (string, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, updateCheckURL, nil)
+	repo := updateRepository()
+	if repo == "" {
+		return "", errors.New("update check: set HUMUS_UPDATE_REPOSITORY to owner/repository")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.github.com/repos/"+repo+"/releases/latest", nil)
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("User-Agent", "artex-update-check")
+	req.Header.Set("User-Agent", "humus-update-check")
 	req.Header.Set("Accept", "application/vnd.github+json")
 	resp, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
 	if err != nil {

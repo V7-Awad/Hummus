@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/llmrec"
+	"github.com/Autumn-27/humus/db"
+	"github.com/Autumn-27/humus/llmrec"
 )
 
 func TestLLMContextSummaryEndpointAuthAndAggregation(t *testing.T) {

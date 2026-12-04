@@ -10,17 +10,23 @@ const require = createRequire(sourceURL);
 const code = ts.transpileModule(readFileSync(sourceURL, "utf8"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true },
 }).outputText;
+const arabic = JSON.parse(readFileSync(new URL("../src/i18n/locales/ar.json", import.meta.url), "utf8"));
+const bootModule = { exports: {}, require };
+vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../src/scripts/locale-boot.tsx", import.meta.url), "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+}).outputText, bootModule);
+const bootCode = bootModule.exports.LocaleBootScript().props.dangerouslySetInnerHTML.__html;
 
 function load({ saved = null, languages = ["en-US"], language = "en-US", blocked = false, server = false } = {}) {
   const writes = [];
   let reloads = 0;
   const context = { exports: {}, require };
   if (!server) {
-    context.document = { documentElement: { lang: "en" } };
+    context.document = { documentElement: { lang: "en", dir: "ltr" } };
     context.window = {
       localStorage: {
         getItem(key) {
-          assert.equal(key, "artex.locale");
+          assert.equal(key, "humus.locale");
           if (blocked) throw new Error("Storage blocked");
           return saved;
         },
@@ -37,57 +43,115 @@ function load({ saved = null, languages = ["en-US"], language = "en-US", blocked
   return { api: context.exports, document: context.document, writes, reloads: () => reloads };
 }
 
-test("static export remains English and unknown keys fall back safely", () => {
+function boot(saved, blocked = false) {
+  const document = { documentElement: { lang: "ar", dir: "rtl" } };
+  vm.runInNewContext(bootCode, {
+    document,
+    window: {
+      get navigator() { throw new Error("Browser language must not be inspected"); },
+      localStorage: {
+        getItem(key) {
+          assert.equal(key, "humus.locale");
+          if (blocked) throw new Error("Storage blocked");
+          return saved;
+        },
+      },
+    },
+  });
+  return document.documentElement;
+}
+
+test("static export remains English and locale switching is safe without a browser", () => {
   const { api } = load({ server: true });
+  assert.equal(api.DEFAULT_LOCALE, "en");
+  assert.deepEqual(Array.from(api.LOCALES, ({ code }) => code), ["en", "ar"]);
   assert.equal(api.locale, "en");
+  assert.equal(api.direction, "ltr");
   assert.equal(api.intlLocale, "en-US");
   assert.equal(api.t("Unknown {value}", { value: 3 }), "Unknown 3");
+  assert.doesNotThrow(() => api.setLocale("ar"));
 });
 
-test("saved Chinese preference wins and sets the document and Intl locale", () => {
-  const { api, document } = load({ saved: "zh-CN", languages: ["tr-TR"] });
-  assert.equal(api.locale, "zh-CN");
-  assert.equal(api.intlLocale, "zh-CN");
-  assert.equal(document.documentElement.lang, "zh-CN");
-  assert.equal(api.t("Language"), "语言");
-  assert.equal(api.t("{count} tasks", { count: 3 }), "3 个任务");
-  assert.equal(api.t("Task #{id}"), "任务 #{id}");
-  assert.equal(api.t("constructor"), "constructor");
-  assert.equal(api.t("toString"), "toString");
-  assert.equal(api.t("__proto__"), "__proto__");
-  assert.equal(api.t("{count} tasks", Object.create({ count: 3 })), "{count} 个任务");
-});
-
-test("Chinese browser tags, fallback languages, invalid preferences and blocked storage", () => {
-  for (const tag of ["zh", "zh-CN", "zh-SG", "zh-Hans-CN", "ZH-cn"]) {
-    assert.equal(load({ languages: [tag] }).api.locale, "zh-CN");
+test("English is the default regardless of browser languages", () => {
+  for (const tag of ["ar", "ar-SA", "tr-TR", "zh-CN", "fr-FR"]) {
+    const { api, document } = load({ languages: [tag], language: tag });
+    assert.equal(api.locale, "en");
+    assert.equal(api.t("Language"), "Language");
+    assert.equal(document.documentElement.lang, "en");
+    assert.equal(document.documentElement.dir, "ltr");
   }
-  assert.equal(load({ saved: "invalid", languages: ["fr-FR", "zh-CN"] }).api.locale, "zh-CN");
-  assert.equal(load({ blocked: true, languages: ["zh-CN"] }).api.locale, "zh-CN");
-  assert.equal(load({ languages: null, language: "zh-CN" }).api.locale, "zh-CN");
-  assert.equal(load({ languages: [], language: "zh-CN" }).api.locale, "en");
-  assert.equal(load({ languages: ["fr-FR"] }).api.locale, "en");
+  assert.equal(load({ languages: null, language: "ar" }).api.locale, "en");
+  assert.equal(load({ languages: [], language: "ar" }).api.locale, "en");
 });
 
-test("existing English and Turkish preferences and formatting are preserved", () => {
-  const english = load({ saved: "en", languages: ["zh-CN"] }).api;
-  const turkish = load({ saved: "tr", languages: ["zh-CN"] }).api;
+test("a saved Arabic choice sets document direction, translation and Arabic Intl formatting", () => {
+  const { api, document } = load({ saved: "ar", languages: ["en-US"] });
+  assert.equal(api.locale, "ar");
+  assert.equal(api.direction, "rtl");
+  assert.equal(api.intlLocale, "ar");
+  assert.equal(document.documentElement.lang, "ar");
+  assert.equal(document.documentElement.dir, "rtl");
+  assert.match(api.t("Language"), /[\u0600-\u06ff]/);
+  assert.match(new Intl.DateTimeFormat(api.intlLocale, { month: "long", timeZone: "UTC" }).format(new Date("2026-01-01T00:00:00Z")), /[\u0600-\u06ff]/);
+});
+
+test("explicit English overrides an Arabic browser and invalid or removed saved choices use English", () => {
+  const english = load({ saved: "en", languages: ["ar-SA"] }).api;
   assert.equal(english.locale, "en");
-  assert.equal(english.t("Language"), "Language");
-  assert.equal(turkish.locale, "tr");
-  assert.equal(turkish.intlLocale, "tr-TR");
-  assert.equal(turkish.t("Language"), "Dil");
-  assert.equal(load({ languages: ["tr-TR"] }).api.locale, "tr");
+  assert.equal(english.intlLocale, "en-US");
+  for (const saved of ["tr", "zh-CN", "fr", "AR", "ar-SA", "invalid", "", "__proto__"]) {
+    const { api, document } = load({ saved, languages: ["ar"] });
+    assert.equal(api.locale, "en");
+    assert.equal(document.documentElement.dir, "ltr");
+  }
 });
 
-test("switching persists the existing storage key and reloads once", () => {
-  const state = load();
-  state.api.setLocale("en");
-  assert.equal(state.reloads(), 0);
-  state.api.setLocale("zh-CN");
-  assert.deepEqual(state.writes, [["artex.locale", "zh-CN"]]);
+test("blocked storage does not prevent English startup or throw when switching", () => {
+  const state = load({ saved: "ar", blocked: true, languages: ["ar"] });
+  assert.equal(state.api.locale, "en");
+  assert.equal(state.document.documentElement.dir, "ltr");
+  assert.doesNotThrow(() => state.api.setLocale("ar"));
+  assert.deepEqual(state.writes, []);
   assert.equal(state.reloads(), 1);
-  const blocked = load({ blocked: true });
-  assert.doesNotThrow(() => blocked.api.setLocale("zh-CN"));
-  assert.equal(blocked.reloads(), 1);
+});
+
+test("switching persists only the new locale key and reloads only for a valid changed choice", () => {
+  const state = load();
+  for (const next of ["en", "tr", "zh-CN", "fr", "AR", "ar-SA", null, undefined]) state.api.setLocale(next);
+  assert.equal(state.reloads(), 0);
+  assert.deepEqual(state.writes, []);
+  state.api.setLocale("ar");
+  assert.deepEqual(state.writes, [["humus.locale", "ar"]]);
+  assert.equal(state.reloads(), 1);
+  const arabicState = load({ saved: "ar" });
+  arabicState.api.setLocale("ar");
+  assert.equal(arabicState.reloads(), 0);
+  arabicState.api.setLocale("en");
+  assert.deepEqual(arabicState.writes, [["humus.locale", "en"]]);
+  assert.equal(arabicState.reloads(), 1);
+});
+
+test("Arabic interpolation preserves placeholders and prototype-safe English fallback", () => {
+  const { api } = load({ saved: "ar" });
+  for (const key of ["constructor", "toString", "__proto__"]) assert.equal(api.t(key), key);
+  assert.equal(api.t("Unknown {value}", { value: 0 }), "Unknown 0");
+  assert.equal(api.t("Unknown {value}", { value: "" }), "Unknown ");
+  const key = "{count} tasks";
+  assert.equal(api.t(key), arabic[key]);
+  assert.equal(api.t(key, { count: 3 }), arabic[key].replace("{count}", "3"));
+  assert.equal(api.t(key, Object.create({ count: 3 })), arabic[key]);
+  for (const [source, translation] of Object.entries(arabic)) {
+    const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
+    assert.deepEqual(placeholders(translation), placeholders(source), source);
+  }
+});
+
+test("prepaint locale boot matches runtime language and direction without consulting the browser", () => {
+  for (const saved of [null, "en", "ar", "tr", "zh-CN", "ar-SA", "AR", "__proto__"]) {
+    const html = boot(saved);
+    const { api } = load({ saved, languages: ["ar"] });
+    assert.equal(html.lang, api.locale);
+    assert.equal(html.dir, api.direction);
+  }
+  assert.deepEqual(boot("ar", true), { lang: "en", dir: "ltr" });
 });

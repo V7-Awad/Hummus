@@ -18,12 +18,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Autumn-27/artex/config"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/egress"
-	"github.com/Autumn-27/artex/guard"
-	"github.com/Autumn-27/artex/intercept"
-	"github.com/Autumn-27/artex/notify"
+	"github.com/Autumn-27/humus/config"
+	"github.com/Autumn-27/humus/db"
+	"github.com/Autumn-27/humus/egress"
+	"github.com/Autumn-27/humus/guard"
+	"github.com/Autumn-27/humus/intercept"
+	"github.com/Autumn-27/humus/notify"
 	"github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
 )

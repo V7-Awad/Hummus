@@ -30,15 +30,18 @@ Thumbs.db
 
 # claude code local state
 .claude/
+/.mimosa/
+/.v2c/
+/.video_agent/
 
 # single-binary artifact with embedded frontend
-/artex
+/humus
 # intermediate artifacts left next to the executable by one-click update (staging file / backup / failed version / upgrade marker)
-/artex.new
-/artex.new.sha256
-/artex.old
-/artex.failed
-/artex.upgrade.json
+/humus.new
+/humus.new.sha256
+/humus.old
+/humus.failed
+/humus.upgrade.json
 /server/webui/dist/
 /dist/
 

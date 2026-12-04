@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/humus/db"
 )
 
 // jwtKeyDirs returns fresh key, data and legacy base dirs and points

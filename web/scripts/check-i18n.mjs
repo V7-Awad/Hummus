@@ -6,9 +6,9 @@ import { fileURLToPath } from "node:url";
 // dynamic entries, while retaining the existing literal-call coverage check.
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const localeDir = join(root, "src/i18n/locales");
-const dictionaries = readdirSync(localeDir)
-  .filter((name) => name.endsWith(".json"))
-  .sort()
+const dictionaryNames = readdirSync(localeDir).filter((name) => name.endsWith(".json")).sort();
+const dictionaries = dictionaryNames
+  .filter((name) => name === "ar.json")
   .map((name) => [name, JSON.parse(readFileSync(join(localeDir, name), "utf8"))]);
 
 const files = [];
@@ -39,7 +39,10 @@ function placeholders(s) {
 
 const allKeys = new Set(dictionaries.flatMap(([, dict]) => Object.keys(dict)));
 const errors = [];
-if (!dictionaries.length) errors.push("No locale dictionaries found");
+if (!dictionaryNames.includes("ar.json")) errors.push("Missing Arabic dictionary: ar.json");
+for (const name of dictionaryNames) {
+  if (name !== "ar.json") errors.push(`Unsupported locale dictionary: ${name}; only en (source text) and ar are supported`);
+}
 for (const [name, dict] of dictionaries) {
   for (const key of new Set([...allKeys, ...calls.keys()])) {
     if (!Object.prototype.hasOwnProperty.call(dict, key)) {

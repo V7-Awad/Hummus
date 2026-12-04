@@ -38,7 +38,7 @@ func loginServer(t *testing.T, clk *fakeClock) (*Server, func(remote, password s
 	}
 	s := &Server{jwtKey: []byte("0123456789abcdef0123456789abcdef"), loginLimit: newLoginLimiter(clk.now), pwdLimit: newLoginLimiter(clk.now)}
 	post := func(remote, password string, hdr map[string]string) *httptest.ResponseRecorder {
-		body := fmt.Sprintf(`{"username":"ARTEX","password":%q}`, password)
+		body := fmt.Sprintf(`{"username":"humus","password":%q}`, password)
 		r := httptest.NewRequest("POST", "/api/auth/login", strings.NewReader(body))
 		r.RemoteAddr = remote
 		for k, v := range hdr {
@@ -49,6 +49,54 @@ func loginServer(t *testing.T, clk *fakeClock) (*Server, func(remote, password s
 		return w
 	}
 	return s, post
+}
+
+func TestLoginUsername(t *testing.T) {
+	hash, err := bcrypt.GenerateFromPassword([]byte(oldPassword), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name     string
+		username string
+		password string
+		want     int
+	}{
+		{"humus with existing password", "humus", oldPassword, 200},
+		{"different username", "operator", oldPassword, 401},
+		{"title case", "Humus", oldPassword, 401},
+		{"uppercase", "HUMUS", oldPassword, 401},
+		{"empty username", "", oldPassword, 401},
+		{"wrong password", "humus", "wrong-password", 401},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := &Server{jwtKey: []byte("0123456789abcdef0123456789abcdef"), loginLimit: newLoginLimiter(newFakeClock().now)}
+			body := fmt.Sprintf(`{"username":%q,"password":%q}`, tc.username, tc.password)
+			r := httptest.NewRequest("POST", "/api/auth/login", strings.NewReader(body))
+			r.RemoteAddr = "192.0.2.14:40000"
+			w := httptest.NewRecorder()
+			s.login(w, r, func(key string) (string, bool, error) {
+				if key != authPassKey {
+					return "", false, nil
+				}
+				return string(hash), true, nil
+			})
+			if w.Code != tc.want {
+				t.Fatalf("login: status=%d want %d; body=%s", w.Code, tc.want, w.Body.String())
+			}
+			if tc.want == 200 {
+				var issued struct {
+					Token string `json:"token"`
+				}
+				if err := json.Unmarshal(w.Body.Bytes(), &issued); err != nil {
+					t.Fatal(err)
+				}
+				if !s.sessionOK(issued.Token) || jwtSubject(issued.Token, s.jwtKey) != "humus" {
+					t.Fatal("login must issue a valid session for humus")
+				}
+			}
+		})
+	}
 }
 
 func failN(t *testing.T, post func(string, string, map[string]string) *httptest.ResponseRecorder, remote string, n int) {
@@ -323,7 +371,7 @@ func TestHealthHidesVersionWithoutToken(t *testing.T) {
 	w = httptest.NewRecorder()
 	s.health(w, r)
 	var body map[string]any
-	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil || body["version"] != BuildVersion || body["service"] != "artex" {
+	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil || body["version"] != BuildVersion || body["service"] != "humus" {
 		t.Fatalf("valid token: body=%s want service and version", w.Body.String())
 	}
 }

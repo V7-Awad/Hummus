@@ -3,7 +3,6 @@ import { t } from "@/i18n";
 export const THEME_MODE_OPTIONS = [
   { label: t("Light"), value: "light" },
   { label: t("Dark"), value: "dark" },
-  { label: t("System"), value: "system" },
 ] as const;
 
 export const THEME_MODE_VALUES = THEME_MODE_OPTIONS.map((o) => o.value);
@@ -18,7 +17,7 @@ export const THEME_PRESET_OPTIONS = [
     value: "default",
     primary: {
       light: "oklch(0.205 0 0)",
-      dark: "oklch(0.922 0 0)",
+      dark: "#279dff",
     },
   },
   {

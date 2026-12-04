@@ -12,14 +12,31 @@ func countingFetch(tag string, err error, calls *int) func(context.Context) (str
 }
 
 func TestUpdateCheckOffByDefault(t *testing.T) {
-	t.Setenv("ARTEX_UPDATE_CHECK", "")
+	t.Setenv("HUMUS_UPDATE_CHECK", "")
 	if updateCheckEnabled() {
-		t.Fatal("update check must be off when ARTEX_UPDATE_CHECK is unset")
+		t.Fatal("update check must be off when HUMUS_UPDATE_CHECK is unset")
 	}
 	calls := 0
 	u := &updateCheck{enabled: false, fetch: countingFetch("v9.9.9", nil, &calls)}
 	if got := u.newerVersion(context.Background(), time.Now(), "2.2.0"); got != "" || calls != 0 {
 		t.Fatalf("disabled: got %q with %d fetches, want no banner and no fetch", got, calls)
+	}
+}
+
+func TestUpdateCheckRequiresExplicitRepository(t *testing.T) {
+	t.Setenv("HUMUS_UPDATE_CHECK", "1")
+	for _, repo := range []string{"", "owner", "owner/repo/extra", "owner/..", "https://github.com/owner/repo", "owner/repo?redirect=elsewhere"} {
+		t.Setenv("HUMUS_UPDATE_REPOSITORY", repo)
+		if updateCheckEnabled() {
+			t.Fatalf("update check enabled with invalid repository %q", repo)
+		}
+		if _, err := fetchLatestRelease(context.Background()); err == nil {
+			t.Fatalf("fetch accepted invalid repository %q", repo)
+		}
+	}
+	t.Setenv("HUMUS_UPDATE_REPOSITORY", "example-owner/private-deployment")
+	if !updateCheckEnabled() {
+		t.Fatal("explicit opt-in and repository must enable checks")
 	}
 }
 

@@ -9,8 +9,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/humus/agent"
+	"github.com/Autumn-27/humus/db"
 )
 
 func TestSameLLMEndpoint(t *testing.T) {

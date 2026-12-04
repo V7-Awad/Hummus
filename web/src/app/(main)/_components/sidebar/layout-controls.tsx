@@ -188,9 +188,6 @@ export function LayoutControls() {
                 <ToggleGroupItem value="dark" aria-label={t("Dark")}>
                   {t("Dark")}
                 </ToggleGroupItem>
-                <ToggleGroupItem value="system" aria-label={t("System")}>
-                  {t("System")}
-                </ToggleGroupItem>
               </ToggleGroup>
             </div>
 

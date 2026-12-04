@@ -105,7 +105,7 @@ function newWorkerMessageRequestID(): string {
 }
 
 // boldMarkup renders a translated sentence whose **marked** spans are bold, so the
-// emphasis can move with Turkish word order instead of splitting the sentence.
+// emphasis can follow each language's word order instead of splitting the sentence.
 function boldMarkup(text: string): React.ReactNode {
   return text.split(/\*\*(.+?)\*\*/g).map((part, index) =>
     // biome-ignore lint/suspicious/noArrayIndexKey: static split of a fixed string

@@ -5,25 +5,24 @@ components, module constants, toasts and non-React helpers; missing keys fall ba
 to English. Keep keys, `{name}` placeholders, HTML formatting tags, Go template
 actions and literal command/API examples intact when adding translations.
 
-The registered locales are English (`en`), Turkish (`tr`) and Simplified Chinese
-(`zh-CN`). The Preferences language control renders `LOCALES` directly. A saved
-`artex.locale` browser preference takes priority over browser language detection;
-otherwise an exact language tag, then its base language, is matched. Chinese
-browser variants use the available Simplified Chinese dictionary. Static export
-and unsupported languages retain the English default. Switching language saves
+Only English (`en`, the default) and Arabic (`ar`) are supported. The Preferences
+language control renders `LOCALES` directly. A saved `humus.locale` value of `en`
+or `ar` selects that language; browser language settings never change the default.
+Invalid saved values and unavailable storage use English. Switching language saves
 the preference and reloads the page, following the existing module-level design.
 
-To add a locale, add `locales/<code>.json` and register it in `Locale`, `LOCALES`,
-`DICTIONARIES` and `INTL_LOCALES` in `index.ts`. Date/number formatting uses
-`intlLocale`, and the HTML `lang` attribute follows the selected locale.
+`LocaleBootScript` sets HTML `lang` and `dir` before the body paints. The static
+export remains English with `dir="ltr"`; a saved Arabic choice sets `lang="ar"`
+and `dir="rtl"`. The client direction provider also configures native Radix
+components, and the sidebar uses a right-side sheet on mobile in Arabic. Code,
+terminals, URLs and monospaced technical values retain left-to-right direction.
+Date and number formatting uses `intlLocale` (`en-US` or `ar`).
 
 Run `npm run test:i18n` and `npm run build:static` from `web/`. The dictionary
-checker covers every locale, checks literal call sites, requires matching keys
-including dynamic entries, and validates placeholders. Runtime tests exercise
-language detection, persistence, English fallback and prototype-safe lookups.
+checker permits only the Arabic dictionary, requires coverage of literal call
+sites, and validates placeholders in every entry. Runtime tests exercise
+English defaulting, saved choices, blocked storage, document direction, Arabic
+Intl formatting, English fallback and prototype-safe lookups.
 
-The initial Simplified Chinese dictionary reuses Chinese wording from this
-repository's parent of commit `e233c02` (the English translation migration), with
-additional translations for current functionality and normalized UI terminology.
-This only localizes interface text; backend data, user content, model responses,
+Only interface text is localized; backend data, user content, model responses,
 protocol identifiers and tool output are not rewritten.

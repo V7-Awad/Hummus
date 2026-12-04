@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"iter"
 
-	"github.com/Autumn-27/artex/sidequestion"
+	"github.com/Autumn-27/humus/sidequestion"
 	"github.com/Autumn-27/norma/llm"
 )
 
